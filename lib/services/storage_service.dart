@@ -22,9 +22,15 @@ class StorageService extends ChangeNotifier {
   static const _kLastMode = 'last_mode';
   static const _kLastDifficulty = 'last_difficulty';
   static const _kHighScorePrefix = 'hs_';
+  static const _kTutorialSeen = 'tutorial_seen';
 
   bool get soundEnabled => _prefs.getBool(_kSound) ?? true;
   bool get vibrationEnabled => _prefs.getBool(_kVibration) ?? true;
+
+  /// False until the player has closed the How to Play screen once.
+  bool get tutorialSeen => _prefs.getBool(_kTutorialSeen) ?? false;
+
+  Future<void> markTutorialSeen() => _prefs.setBool(_kTutorialSeen, true);
 
   ThemeMode get themeMode {
     final name = _prefs.getString(_kTheme);

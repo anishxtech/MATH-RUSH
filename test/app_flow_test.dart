@@ -7,7 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    // Skip the first-launch tutorial in these flow tests.
+    SharedPreferences.setMockInitialValues({'tutorial_seen': true});
     await StorageService.init();
   });
 
@@ -68,5 +69,26 @@ void main() {
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
     expect(find.text('PLAY'), findsOneWidget);
+  });
+
+  testWidgets('How to Play shows on first launch only', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await StorageService.init();
+    await tester.binding.setSurfaceSize(const Size(400, 860));
+
+    await tester.pumpWidget(const MathRushApp());
+    await tester.pumpAndSettle();
+    expect(find.text('How to play'), findsOneWidget);
+
+    await tester.tap(find.text("Got it, let's play!"));
+    await tester.pumpAndSettle();
+    expect(find.text('PLAY'), findsOneWidget);
+    expect(StorageService.instance.tutorialSeen, isTrue);
+
+    // Next launch: straight to the home screen.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(const MathRushApp());
+    await tester.pumpAndSettle();
+    expect(find.text("Got it, let's play!"), findsNothing);
   });
 }

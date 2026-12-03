@@ -6,6 +6,7 @@ import '../services/storage_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/gradient_background.dart';
 import 'game_screen.dart';
+import 'how_to_play_screen.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -19,6 +20,23 @@ class _HomeScreenState extends State<HomeScreen> {
   final _storage = StorageService.instance;
   late GameMode _mode = _storage.lastMode;
   late Difficulty _difficulty = _storage.lastDifficulty;
+
+  @override
+  void initState() {
+    super.initState();
+    // First launch: show the rules once the home screen has been drawn.
+    if (!_storage.tutorialSeen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openHowToPlay();
+      });
+    }
+  }
+
+  void _openHowToPlay() {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const HowToPlayScreen()));
+  }
 
   void _play() {
     GameFeedback.tap();
@@ -50,13 +68,20 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: IconButton.filledTonal(
-                        tooltip: 'Settings',
-                        onPressed: _openSettings,
-                        icon: const Icon(Icons.settings_rounded),
-                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        IconButton.filledTonal(
+                          tooltip: 'How to play',
+                          onPressed: _openHowToPlay,
+                          icon: const Icon(Icons.help_outline_rounded),
+                        ),
+                        IconButton.filledTonal(
+                          tooltip: 'Settings',
+                          onPressed: _openSettings,
+                          icon: const Icon(Icons.settings_rounded),
+                        ),
+                      ],
                     ),
                     const _Logo(),
                     const SizedBox(height: 24),
