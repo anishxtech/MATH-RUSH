@@ -31,6 +31,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   final _stopwatch = Stopwatch();
   Timer? _ticker;
   Timer? _advanceTimer;
+  Timer? _countdownTimer;
 
   late Question _question;
   int _questionNo = 0;
@@ -46,6 +47,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   bool _lastCorrect = true;
   int _lastDelta = 0;
 
+  /// 3, 2, 1 before a timed game starts; 0 means "playing".
+  int _countdown = 0;
+  int _lastWarnSecond = -1;
+
   int get _totalMs => (widget.mode.seconds ?? 0) * 1000;
   int get _remainingMs => max(0, _totalMs - _stopwatch.elapsedMilliseconds);
 
@@ -54,7 +59,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _question = _generator.generate(widget.difficulty);
-    _startClock();
+    _begin();
   }
 
   @override
@@ -62,6 +67,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
     _advanceTimer?.cancel();
+    _countdownTimer?.cancel();
     _stopwatch.stop();
     super.dispose();
   }
@@ -71,6 +77,34 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     if (state != AppLifecycleState.resumed && !_paused && !_finished) {
       _pause();
     }
+  }
+
+  /// Timed games start with a 3-2-1 countdown; practice starts right away.
+  void _begin() {
+    if (widget.mode.isTimed) {
+      _countdown = 3;
+      _runCountdown();
+    }
+  }
+
+  void _runCountdown() {
+    _countdownTimer?.cancel();
+    GameFeedback.tick();
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted || _paused) {
+        t.cancel();
+        return;
+      }
+      if (_countdown > 1) {
+        setState(() => _countdown--);
+        GameFeedback.tick();
+      } else {
+        t.cancel();
+        setState(() => _countdown = 0);
+        GameFeedback.go();
+        _startClock();
+      }
+    });
   }
 
   void _startClock() {
@@ -85,6 +119,12 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     if (_remainingMs <= 0) {
       _finish();
     } else {
+      // A warning beep once per second during the last 5 seconds.
+      final seconds = (_remainingMs / 1000).ceil();
+      if (seconds <= 5 && seconds != _lastWarnSecond) {
+        _lastWarnSecond = seconds;
+        GameFeedback.tick();
+      }
       setState(() {});
     }
   }
@@ -93,18 +133,20 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     if (_finished || _paused) return;
     _stopwatch.stop();
     _ticker?.cancel();
+    _countdownTimer?.cancel();
     setState(() => _paused = true);
   }
 
   void _resume() {
     if (_finished || !_paused) return;
     setState(() => _paused = false);
-    _startClock();
+    _countdown > 0 ? _runCountdown() : _startClock();
   }
 
   void _restart() {
     _ticker?.cancel();
     _advanceTimer?.cancel();
+    _countdownTimer?.cancel();
     _stopwatch
       ..stop()
       ..reset();
@@ -119,19 +161,21 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       _selected = null;
       _paused = false;
       _finished = false;
+      _lastWarnSecond = -1;
     });
-    _startClock();
+    _begin();
   }
 
   void _quit() {
     _finished = true;
     _ticker?.cancel();
     _advanceTimer?.cancel();
+    _countdownTimer?.cancel();
     Navigator.of(context).pop();
   }
 
   void _answer(int index) {
-    if (_selected != null || _paused || _finished) return;
+    if (_selected != null || _paused || _finished || _countdown > 0) return;
     final ok = index == _question.correctIndex;
     setState(() {
       final before = _score;
@@ -171,6 +215,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     _finished = true;
     _ticker?.cancel();
     _advanceTimer?.cancel();
+    _countdownTimer?.cancel();
     _stopwatch.stop();
     final storage = StorageService.instance;
     final isNew = await storage.submitScore(
@@ -240,6 +285,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                     ),
                   ),
                 ),
+                if (_countdown > 0) _countdownOverlay(context),
                 if (_paused) _pauseOverlay(context),
               ],
             ),
@@ -455,6 +501,56 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   ],
                 ),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Covers the board (so nobody reads the first question early) and
+  /// shows a big animated 3, 2, 1.
+  Widget _countdownOverlay(BuildContext context) {
+    final theme = Theme.of(context);
+    return Positioned.fill(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: AppTheme.background(theme.brightness),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text('Get ready!', style: theme.textTheme.headlineMedium),
+            Text(
+              '${widget.mode.label} · ${widget.difficulty.label}',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 24),
+            TweenAnimationBuilder<double>(
+              key: ValueKey(_countdown),
+              tween: Tween(begin: 1.6, end: 1),
+              duration: const Duration(milliseconds: 450),
+              curve: Curves.easeOutBack,
+              builder: (context, scale, child) => Transform.scale(
+                scale: scale,
+                child: Opacity(
+                  opacity: ((1.6 - scale) / 0.6).clamp(0.0, 1.0),
+                  child: child,
+                ),
+              ),
+              child: ShaderMask(
+                blendMode: BlendMode.srcIn,
+                shaderCallback: (r) => AppTheme.logoGradient.createShader(r),
+                child: Text(
+                  '$_countdown',
+                  style: const TextStyle(
+                    fontSize: 140,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),

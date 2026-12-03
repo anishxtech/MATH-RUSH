@@ -22,6 +22,14 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
     expect(find.byType(AnswerButton), findsNWidgets(4));
 
+    // Timed games open with a 3-2-1 countdown that blocks answering.
+    expect(find.text('Get ready!'), findsOneWidget);
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Get ready!'), findsNothing);
+
     await tester.tap(find.byType(AnswerButton).first);
     await tester.pump();
     // A second tap on the same question must be ignored.
