@@ -7,7 +7,7 @@ import '../widgets/gradient_background.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  static const version = '1.0.0';
+  static const version = '1.0.1';
 
   Future<void> _confirmReset(BuildContext context) async {
     final ok = await showDialog<bool>(

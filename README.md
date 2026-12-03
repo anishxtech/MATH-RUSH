@@ -19,6 +19,7 @@ answer, −5 for a wrong one, with streaks, three game modes and three difficult
 - Results show accuracy and best streak, with confetti for a new high score
 - A separate high score for each mode and difficulty, saved on the phone
 - Settings for sound, vibration, light/dark/system theme and resetting high scores
+- Generated sound effects, a 3-2-1 countdown, and a How to Play screen on first launch
 - Works 100% offline: no ads, no accounts, no backend
 
 ## Tech stack
@@ -32,6 +33,9 @@ answer, −5 for a wrong one, with streaks, three game modes and three difficult
 | `adb` | Installing on a phone or emulator |
 | `keytool` (JDK) | Creating the release upload key |
 | Python + Pillow | Generating the app icon and store graphics (`tool/generate_icons.py`) |
+| Python `wave` | Generating sound effects (`tool/generate_sounds.py`) |
+| Kotlin + SoundPool | Playing sounds natively through a platform channel |
+| GitHub Pages | Hosting the privacy policy |
 
 ## Project structure
 
@@ -44,7 +48,8 @@ lib/
 ├── services/
 │   ├── question_generator.dart   # Random questions and answer options
 │   ├── storage_service.dart      # SharedPreferences + ChangeNotifier
-│   └── game_feedback.dart        # Sound and haptics
+│   ├── game_feedback.dart        # Sound and haptics
+│   └── sound_service.dart        # Platform channel to Android SoundPool
 ├── theme/
 │   └── app_theme.dart            # Light/dark Material 3 themes
 ├── widgets/
@@ -54,11 +59,15 @@ lib/
     ├── home_screen.dart
     ├── game_screen.dart
     ├── result_screen.dart
+    ├── how_to_play_screen.dart
     └── settings_screen.dart
 test/
 ├── question_generator_test.dart  # Unit tests
 └── app_flow_test.dart            # Widget tests
 tool/generate_icons.py            # Icon and store graphic generator
+tool/generate_sounds.py           # Sound effect generator (WAV)
+android/.../MainActivity.kt       # Native SoundPool player
+docs/privacy-policy.html          # Privacy policy (GitHub Pages)
 store/                            # Play Store icon and feature graphic
 ```
 
@@ -148,6 +157,12 @@ change something small yourself and run `flutter run` to see what happens.
 | 18 | Play Store graphics | Store listing assets |
 | 19 | Release signing | Gradle Kotlin DSL, `signingConfigs`, `key.properties`, keeping secrets out of git |
 | 20 | This README | Documenting a project |
+| 21 | Honest score popup | Computing a delta, nested conditional expressions |
+| 22 | Sound effects | Platform channels (Dart ↔ Kotlin), SoundPool, `res/raw`, generating audio |
+| 23 | 3-2-1 countdown | Chaining timers, blocking input, replaying animations with keys |
+| 24 | How to Play screen | First-run flags, `addPostFrameCallback`, data-driven lists |
+| 25 | Privacy policy | Play Store policy, release manifest, GitHub Pages |
+| 26 | Version 1.0.1 | `version: name+code` in pubspec, preparing an update |
 
 ---
 
