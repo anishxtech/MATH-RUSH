@@ -44,6 +44,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   bool _finished = false;
   int _deltaKey = 0;
   bool _lastCorrect = true;
+  int _lastDelta = 0;
 
   int get _totalMs => (widget.mode.seconds ?? 0) * 1000;
   int get _remainingMs => max(0, _totalMs - _stopwatch.elapsedMilliseconds);
@@ -133,6 +134,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     if (_selected != null || _paused || _finished) return;
     final ok = index == _question.correctIndex;
     setState(() {
+      final before = _score;
       _selected = index;
       _lastCorrect = ok;
       _deltaKey++;
@@ -146,6 +148,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         _wrong++;
         _streak = 0;
       }
+      _lastDelta = _score - before;
     });
     ok ? GameFeedback.correct() : GameFeedback.wrong();
     _advanceTimer = Timer(
@@ -344,7 +347,13 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 ? null
                 : _DeltaText(
                     key: ValueKey(_deltaKey),
-                    text: _lastCorrect ? '+$correctPoints' : '−$wrongPenalty',
+                    // Show the real change: a wrong answer at score 0
+                    // takes nothing away, so say "Miss" instead of "−5".
+                    text: _lastDelta > 0
+                        ? '+$_lastDelta'
+                        : _lastDelta < 0
+                        ? '−${-_lastDelta}'
+                        : 'Miss',
                     color: _lastCorrect ? AppTheme.correct : AppTheme.wrong,
                   ),
           ),
