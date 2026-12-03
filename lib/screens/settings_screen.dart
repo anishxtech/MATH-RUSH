@@ -150,6 +150,32 @@ class SettingsScreen extends StatelessWidget {
                           ),
                         ),
                         ListTile(
+                          leading: const Icon(Icons.privacy_tip_outlined),
+                          title: const Text('Privacy'),
+                          subtitle: const Text('No data collected'),
+                          onTap: () => showDialog<void>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              icon: const Icon(Icons.privacy_tip_outlined),
+                              title: const Text('Your privacy'),
+                              content: const Text(
+                                'Math Rush collects no personal data and works '
+                                'fully offline. High scores and settings are '
+                                'saved only on this device and are removed '
+                                'when you uninstall the app.\n\n'
+                                'Full policy: anishxtech.github.io/MATH-RUSH/'
+                                'privacy-policy.html',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(ctx),
+                                  child: const Text('OK'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        ListTile(
                           leading: const Icon(Icons.info_outline_rounded),
                           title: const Text('Licenses'),
                           onTap: () => showAboutDialog(
